@@ -1,59 +1,58 @@
-const API_URL = "https://api.gwent.one/?key=data&language=ru";
+const API_URL = "https://witcher.fandom.com/api.php";
 
-const FALLBACK_CARDS = [
-  { id: "geralt", name: "Геральт из Ривии", faction: "Нейтральная", rarity: "Легендарная", info: "Ведьмак, охотник на чудовищ." },
-  { id: "yennefer", name: "Йеннифэр из Венгерберга", faction: "Нейтральная", rarity: "Легендарная", info: "Чародейка из Венгерберга." },
-  { id: "ciri", name: "Цири", faction: "Нейтральная", rarity: "Легендарная", info: "Львенок из Цинтры." },
+const CARD_CATEGORIES = [
+  { id: "The_Witcher_3_gwent", label: "Основная игра" },
+  { id: "Hearts_of_Stone_gwent", label: "Каменные сердца" },
+  { id: "Blood_and_Wine_gwent", label: "Кровь и вино" },
 ];
 
-function asText(value) {
-  if (typeof value === "string" || typeof value === "number") return String(value);
-  return "";
-}
+async function fetchCategoryCards(category) {
+  const params = new URLSearchParams({
+    action: "query",
+    generator: "categorymembers",
+    gcmtitle: `Category:${category.id}`,
+    gcmnamespace: "0",
+    gcmlimit: "500",
+    prop: "pageimages",
+    piprop: "thumbnail",
+    pithumbsize: "240",
+    format: "json",
+    origin: "*",
+  });
+  const response = await fetch(`${API_URL}?${params}`, {
+    signal: AbortSignal.timeout(10000),
+  });
 
-function normalizeCard(card, index) {
-  const attributes = card.attributes ?? {};
-  const identifiers = typeof card.id === "object" && card.id !== null ? card.id : {};
-  const cardId = identifiers.card ?? card.id ?? card.cardId;
-  const artId = identifiers.art;
-  const name = asText(card.name ?? card.title ?? card.englishName);
-  if (!name) return null;
-
-  return {
-    id: asText(cardId ?? card.cardId) || `${name}-${index}`,
-    name,
-    faction: asText(card.faction ?? card.factionName ?? attributes.faction) || "Фракция не указана",
-    rarity: asText(card.rarity ?? card.rarityName ?? attributes.rarity) || "Редкость не указана",
-    info: asText(card.info ?? card.text ?? card.ability) || "Описание карты отсутствует.",
-    image: asText(card.image ?? card.imageUrl) || (artId
-      ? `https://gwent.one/image/gwent/assets/card/art/medium/${artId}.jpg`
-      : ""),
-  };
-}
-
-async function fetchGwentCards() {
-  const response = await fetch(API_URL, { signal: AbortSignal.timeout(10000) });
   if (!response.ok) {
-    throw new Error(`Gwent API ответил с кодом ${response.status}`);
+    throw new Error(`Вики Ведьмака ответила с кодом ${response.status}`);
   }
 
   const payload = await response.json();
-  const cardData = payload.response ?? payload.cards ?? payload.results ?? payload.data;
-  const cards = Array.isArray(cardData)
-    ? cardData
-    : cardData && typeof cardData === "object"
-      ? Object.values(cardData)
-      : null;
-
-  if (!Array.isArray(cards)) {
-    throw new Error("Gwent API вернул неожиданный формат данных");
+  const pages = payload.query?.pages;
+  if (!pages || typeof pages !== "object") {
+    throw new Error("Вики Ведьмака вернула неожиданный формат данных");
   }
 
-  const normalizedCards = cards.map(normalizeCard).filter(Boolean);
+  return Object.values(pages)
+    .filter((page) => page.title.endsWith("(gwent card)"))
+    .map((page) => ({
+      id: String(page.pageid),
+      name: page.title.replace(/\s+\(gwent card\)$/i, ""),
+      edition: category.label,
+      image: page.thumbnail?.source ?? "",
+      source: `https://witcher.fandom.com/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}`,
+    }));
+}
+
+async function fetchWitcherGwentCards() {
+  const cardGroups = await Promise.all(CARD_CATEGORIES.map(fetchCategoryCards));
+  const cards = [...new Map(cardGroups.flat().map((card) => [card.id, card])).values()]
+    .sort((left, right) => left.name.localeCompare(right.name, "en"));
+
   return {
-    cards: normalizedCards,
-    total: normalizedCards.length,
+    cards,
+    total: cards.length,
   };
 }
 
-export { FALLBACK_CARDS, fetchGwentCards };
+export { fetchWitcherGwentCards };

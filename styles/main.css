@@ -671,13 +671,13 @@ button {
   cursor: default;
 }
 
-.api-card-ability {
-  max-height: 48px;
-  overflow: auto;
+.api-card-source {
+  display: block;
   margin: 6px 0 0 31px;
-  color: #d0cbbb;
+  color: #d1bd8f;
   font-size: 7px;
-  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .api-caption {
@@ -685,6 +685,12 @@ button {
   color: #9b998b;
   font-size: 7px;
   line-height: 1.45;
+}
+
+.api-caption a {
+  color: #d1bd8f;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .api-notice {
@@ -1360,10 +1366,6 @@ a:focus-visible {
 
   .gwent-api-card img {
     aspect-ratio: 2 / 3;
-  }
-
-  .api-card-ability {
-    max-height: 40px;
   }
 
   .api-caption {

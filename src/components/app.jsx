@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { fetchGwentCards, FALLBACK_CARDS } from "../api/gwent";
+import { fetchWitcherGwentCards } from "../api/gwent";
 import { LOCATIONS, LOCATION_TYPES, REGIONS } from "../data/locations";
 import { GWENT_SOURCES, GWENT_SOURCE_TYPES } from "../data/gwentRoutes";
 import { LocationList } from "./launchList";
@@ -28,22 +28,22 @@ function App() {
   const [showMarkers, setShowMarkers] = useState(true);
   const [collectedCards, setCollectedCards] = useState([]);
   const [apiCardsOffset, setApiCardsOffset] = useState(0);
-  const [selectedApiCardId, setSelectedApiCardId] = useState(null);
-  const [cards, setCards] = useState(FALLBACK_CARDS);
+  const [selectedCardId, setSelectedCardId] = useState(null);
+  const [cards, setCards] = useState([]);
   const [cardsTotal, setCardsTotal] = useState(0);
   const [cardsState, setCardsState] = useState("loading");
   const searchInputRef = useRef(null);
   const isGwentMode = mode === "gwent";
   const categories = isGwentMode ? GWENT_SOURCE_TYPES : LOCATION_TYPES;
-  const selectedApiCard = cards.find((card) => card.id === selectedApiCardId);
+  const selectedCard = cards.find((card) => card.id === selectedCardId);
 
   useEffect(() => {
     let active = true;
 
-    fetchGwentCards()
+    fetchWitcherGwentCards()
       .then((data) => {
         if (!active) return;
-        if (data.cards.length === 0) throw new Error("Gwent API не вернул карты");
+        if (data.cards.length === 0) throw new Error("Вики Ведьмака не вернула карты");
         setCards(data.cards);
         setCardsTotal(data.total);
         setApiCardsOffset(0);
@@ -51,8 +51,8 @@ function App() {
       })
       .catch((error) => {
         if (!active) return;
-        console.error("Не удалось загрузить карты Гвинта", error);
-        setCardsState("fallback");
+        console.error("Не удалось загрузить карты мини-игры из Ведьмака 3", error);
+        setCardsState("error");
       });
 
     return () => {
@@ -112,7 +112,7 @@ function App() {
       0,
       Math.min(cardsTotal - 3, current + direction * 3),
     ));
-    setSelectedApiCardId(null);
+    setSelectedCardId(null);
   }
 
   return (
@@ -214,30 +214,34 @@ function App() {
               <p className="gwent-footnote">33 точки — это источники, а не число карт: 27 именных мест и 6 областей случайных наград. В случайном пуле 47 карт; полный список из 163 карт мини-игры ещё не добавлен.</p>
             </section>
           ) : (
-            <section className="gwent-strip" aria-label="Карты из внешнего GWENT API">
+            <section className="gwent-strip" aria-label="Карты из мини-игры Ведьмака 3">
               <div className="gwent-heading">
                 <span className="gwent-mark">G</span>
                 <div>
-                  <h2>Карты из GWENT API</h2>
-                  <p>{cardsState === "ready" ? `${cardsTotal.toLocaleString("ru-RU")} КАРТ В БАЗЕ` : "ЗАГРУЗКА КАТАЛОГА"}</p>
+                  <h2>Гвинт из «Ведьмака 3»</h2>
+                  <p>
+                    {cardsState === "ready"
+                      ? `${cardsTotal.toLocaleString("ru-RU")} СТРАНИЦ КАРТ`
+                      : cardsState === "error" ? "КАТАЛОГ НЕДОСТУПЕН" : "ЗАГРУЗКА КАТАЛОГА"}
+                  </p>
                 </div>
                 <span className="gwent-state">{cardsState === "ready" ? "●" : "—"}</span>
               </div>
               <div className="gwent-preview">
                 {cards.slice(apiCardsOffset, apiCardsOffset + 3).map((card) => (
                   <button
-                    aria-pressed={selectedApiCardId === card.id}
-                    className={`gwent-api-card ${selectedApiCardId === card.id ? "is-selected" : ""}`}
+                    aria-pressed={selectedCardId === card.id}
+                    className={`gwent-api-card ${selectedCardId === card.id ? "is-selected" : ""}`}
                     key={card.id}
-                    onClick={() => setSelectedApiCardId((current) => current === card.id ? null : card.id)}
-                    title={`${card.name} · ${card.faction} · ${card.rarity}`}
+                    onClick={() => setSelectedCardId((current) => current === card.id ? null : card.id)}
+                    title={`${card.name} · ${card.edition}`}
                     type="button"
                   >
                     {card.image
                       ? <img alt={card.name} loading="lazy" src={card.image} />
-                      : <span className="api-art-placeholder">G</span>}
+                      : <span className="api-art-placeholder">W3</span>}
                     <span className="api-card-name">{card.name}</span>
-                    <small className="api-card-meta">{card.faction} · {card.rarity}</small>
+                    <small className="api-card-meta">{card.edition}</small>
                   </button>
                 ))}
               </div>
@@ -248,9 +252,21 @@ function App() {
                   <button aria-label="Следующие карты" disabled={apiCardsOffset + 3 >= cardsTotal} onClick={() => changeApiCardPage(1)} type="button">›</button>
                 </div>
               )}
-              {selectedApiCard && <p className="api-card-ability">{selectedApiCard.info}</p>}
-              <p className="api-caption">API загружает изображения, фракции, редкость и способности карт самостоятельной GWENT. Это не карты мини-игры из «Ведьмака 3».</p>
-              {cardsState === "fallback" && <p className="api-notice" role="status">API недоступно, показаны примеры.</p>}
+              {selectedCard && (
+                <a className="api-card-source" href={selectedCard.source} rel="noreferrer" target="_blank">
+                  Открыть страницу этой карты
+                </a>
+              )}
+              <p className="api-caption">
+                Карты мини-игры из The Witcher 3 — данные и изображения через{" "}
+                <a href="https://witcher.fandom.com/wiki/Gwent" rel="noreferrer" target="_blank">API Wiki Ведьмака</a>.
+                Вики возвращает 185 страниц карточек;{" "}
+                <a href="https://www.ign.com/wikis/the-witcher-3-wild-hunt/Gwent_Card_Locations" rel="noreferrer" target="_blank">IGN указывает 163 уникальные карты для сбора</a>,
+                не считая стартовых и дубликатов.
+              </p>
+              {cardsState === "error" && (
+                <p className="api-notice" role="status">Не удалось загрузить каталог мини-игры. Проверь интернет и попробуй позже.</p>
+              )}
             </section>
           )}
         </aside>
