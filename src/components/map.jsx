@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-const REGIONS = [
+const REGION_MAP_LABELS = [
   { x: 797, y: 207, label: "КАЭР МОРХЕН", angle: -8 },
   { x: 374, y: 277, label: "БЕЛЫЙ САД", angle: -8 },
   { x: 176, y: 492, label: "СКЕЛЛИГЕ", angle: -12 },
@@ -8,6 +8,24 @@ const REGIONS = [
   { x: 735, y: 410, label: "НОВИГРАД", angle: -7 },
   { x: 858, y: 646, label: "ТУССЕНТ", angle: -5 },
 ];
+
+const REGION_VIEWS = {
+  "Белый Сад": { x: 246, y: 55, width: 410, height: 287 },
+  Велен: { x: 285, y: 278, width: 500, height: 350 },
+  Новиград: { x: 560, y: 155, width: 440, height: 308 },
+  Скеллиге: { x: 0, y: 173, width: 450, height: 315 },
+  "Каэр Морхен": { x: 575, y: 30, width: 425, height: 298 },
+  Туссент: { x: 570, y: 370, width: 430, height: 301 },
+};
+
+const REGION_SHAPES = {
+  "Белый Сад": "M286 111Q318 87 365 98L415 90 457 119 475 159 454 203 441 243 399 262 358 247 326 218 293 200 275 163Z",
+  Велен: "M322 308Q365 280 409 303L463 298 499 323 547 312 586 336 629 332 660 369 647 417 669 452 648 497 612 532 565 542 534 574 485 588 439 556 397 537 372 501 343 473 307 448 292 404 310 371Z",
+  Новиград: "M628 190Q674 163 715 186L761 177 806 199 842 190 886 216 901 257 876 293 887 329 855 365 811 371 777 351 739 363 704 336 667 328 640 294 616 256Z",
+  Скеллиге: "M45 206Q74 193 111 207L126 226 112 248 81 258 50 245ZM113 255Q137 244 157 260L169 279 156 300 128 298 112 279ZM180 191Q203 181 225 196L240 216 229 238 202 235 185 220ZM232 254Q253 247 274 263L282 282 267 300 243 296 229 279ZM73 326Q96 311 119 328L127 348 112 370 87 371 69 353ZM150 369Q177 351 204 369L216 391 202 415 174 416 153 397ZM236 414Q261 404 283 423L290 444 272 465 246 461 232 440Z",
+  "Каэр Морхен": "M635 58Q670 43 705 60L739 48 775 66 805 51 839 68 874 55 905 78 923 112 905 144 879 153 851 135 822 149 789 130 754 145 724 124 690 135 659 111 633 89Z",
+  Туссент: "M755 478Q790 453 824 475L858 461 895 480 928 471 963 493 985 526 975 563 994 596 973 626 985 664 951 685 911 674 877 691 841 671 804 680 773 653 744 628 754 595 732 565 742 531Z",
+};
 
 const FORESTS = [
   [440, 290, 1], [472, 304, .8], [535, 277, .9], [563, 299, 1.1],
@@ -50,8 +68,61 @@ const ROADS = [
   "M870 535 C840 528 810 524 780 520",
 ];
 
+const LOCAL_ROADS = [
+  "M326 145Q346 157 369 170T420 199",
+  "M369 170Q353 187 350 211T385 233",
+  "M320 145Q336 163 330 185T350 211",
+  "M420 199Q431 177 426 156T380 125",
+  "M540 370Q558 375 567 360T600 381",
+  "M476 420Q493 400 515 408T540 370",
+  "M400 470Q423 480 448 500T500 560",
+  "M448 500Q430 519 400 520T375 518",
+  "M540 370Q540 343 540 330T558 314",
+  "M540 370Q576 390 580 410T620 433",
+  "M620 433Q615 458 615 495",
+  "M620 433Q652 415 681 426T720 450",
+  "M720 230Q697 212 683 239T710 265",
+  "M720 230Q745 207 757 202T778 181",
+  "M720 230Q695 247 690 267T653 288",
+  "M790 286Q770 301 780 320T810 335",
+  "M190 280Q211 292 213 312T236 334",
+  "M190 280Q177 261 181 241T165 222",
+  "M142 334Q167 346 186 365T170 376",
+  "M224 415Q239 390 256 384T274 348",
+  "M760 112Q738 121 741 145T720 164",
+  "M870 535Q892 557 884 578T903 612",
+  "M820 600Q842 579 851 557T870 535",
+  "M870 535Q841 501 825 485T780 470",
+  "M920 500Q944 518 930 544T945 570",
+];
+
+const TRACKS = [
+  "M293 131q25 18 42 17t28 21",
+  "M302 188q24-18 37-3t27 19",
+  "M340 246q27-20 41-4t28 11",
+  "M414 284q22 15 38 6t27 15",
+  "M450 343q-24 13-38 30t-34 9",
+  "M350 394q25 12 38 1t30 13",
+  "M390 490q18-17 33-5t20 18",
+  "M436 533q16-10 29 5t20 9",
+  "M509 335q20-14 40-3t29-11",
+  "M554 453q16 12 30 3t20 11",
+  "M610 385q21-17 34-4t26 9",
+  "M662 299q18 13 32 2t25 7",
+  "M686 246q17-13 30-2t23-11",
+  "M747 328q13-19 29-8t27-5",
+  "M166 300q14-10 26 3t20 8",
+  "M200 387q17-8 26 6t24 5",
+  "M275 443q15 9 23 0t21 7",
+  "M755 133q13-8 23 4t19 3",
+  "M798 167q15 8 25-2t22 4",
+  "M831 536q18 10 16 22t15 16",
+  "M870 625q-13-15-26-8t-18 20",
+  "M911 473q19 10 30 1t18 7",
+];
+
 function clampView(view) {
-  const width = Math.min(1000, Math.max(400, view.width));
+  const width = Math.min(1000, Math.max(160, view.width));
   const height = width * 0.7;
   return {
     x: Math.min(1000 - width, Math.max(0, view.x)),
@@ -61,11 +132,44 @@ function clampView(view) {
   };
 }
 
-function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, onSelect, onToggleMarkers }) {
+function viewForLocation(location) {
+  const width = 230;
+  const height = width * .7;
+  return clampView({
+    x: location.x - width / 2,
+    y: location.y - height / 2,
+    width,
+    height,
+  });
+}
+
+function Map({ activeRegion, locations, selectedLocationId, hoveredLocationId, showMarkers, onSelect, onToggleMarkers }) {
   const svgRef = useRef(null);
   const dragRef = useRef(null);
-  const [viewBox, setViewBox] = useState({ x: 0, y: 0, width: 1000, height: 700 });
+  const [mapState, setMapState] = useState(() => ({
+    region: activeRegion,
+    focusId: selectedLocationId,
+    viewBox: REGION_VIEWS[activeRegion] ?? { x: 0, y: 0, width: 1000, height: 700 },
+  }));
   const [isDragging, setIsDragging] = useState(false);
+  const { viewBox } = mapState;
+  const detailLevel = viewBox.width > 800 ? 0 : viewBox.width > 400 ? 1 : viewBox.width > 250 ? 2 : 3;
+
+  if (mapState.region !== activeRegion || mapState.focusId !== selectedLocationId) {
+    const regionChanged = mapState.region !== activeRegion;
+    const focusedLocation = selectedLocationId
+      ? locations.find((location) => location.id === selectedLocationId)
+      : null;
+    setMapState({
+      region: activeRegion,
+      focusId: selectedLocationId,
+      viewBox: regionChanged
+        ? REGION_VIEWS[activeRegion] ?? { x: 0, y: 0, width: 1000, height: 700 }
+        : focusedLocation
+          ? viewForLocation(focusedLocation)
+          : mapState.viewBox,
+    });
+  }
 
   function zoom(factor, clientX, clientY) {
     const svg = svgRef.current;
@@ -74,17 +178,22 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
     const focusX = clientX == null ? rect.width / 2 : clientX - rect.left;
     const focusY = clientY == null ? rect.height / 2 : clientY - rect.top;
 
-    setViewBox((current) => {
-      const nextWidth = Math.min(1000, Math.max(400, current.width * factor));
+    setMapState((current) => {
+      const currentView = current.viewBox;
+      const nextWidth = Math.min(1000, Math.max(160, currentView.width * factor));
       const nextHeight = nextWidth * .7;
-      const mapX = current.x + (focusX / rect.width) * current.width;
-      const mapY = current.y + (focusY / rect.height) * current.height;
-      return clampView({
-        x: mapX - (focusX / rect.width) * nextWidth,
-        y: mapY - (focusY / rect.height) * nextHeight,
-        width: nextWidth,
-        height: nextHeight,
-      });
+      const mapX = currentView.x + (focusX / rect.width) * currentView.width;
+      const mapY = currentView.y + (focusY / rect.height) * currentView.height;
+
+      return {
+        ...current,
+        viewBox: clampView({
+          x: mapX - (focusX / rect.width) * nextWidth,
+          y: mapY - (focusY / rect.height) * nextHeight,
+          width: nextWidth,
+          height: nextHeight,
+        }),
+      };
     });
   }
 
@@ -99,7 +208,7 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
     dragRef.current = {
       x: event.clientX,
       y: event.clientY,
-      viewBox,
+      viewBox: mapState.viewBox,
       width: rect.width,
       height: rect.height,
     };
@@ -110,10 +219,13 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
   function handlePointerMove(event) {
     if (!dragRef.current) return;
     const drag = dragRef.current;
-    setViewBox(clampView({
-      ...drag.viewBox,
-      x: drag.viewBox.x - ((event.clientX - drag.x) / drag.width) * drag.viewBox.width,
-      y: drag.viewBox.y - ((event.clientY - drag.y) / drag.height) * drag.viewBox.height,
+    setMapState((current) => ({
+      ...current,
+      viewBox: clampView({
+        ...drag.viewBox,
+        x: drag.viewBox.x - ((event.clientX - drag.x) / drag.width) * drag.viewBox.width,
+        y: drag.viewBox.y - ((event.clientY - drag.y) / drag.height) * drag.viewBox.height,
+      }),
     }));
   }
 
@@ -133,7 +245,12 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
           <button onClick={() => zoom(.82)} type="button" aria-label="Приблизить карту">+</button>
           <button onClick={() => zoom(1.22)} type="button" aria-label="Отдалить карту">−</button>
         </div>
-        <button className="map-control-button" onClick={() => setViewBox({ x: 0, y: 0, width: 1000, height: 700 })} type="button" title="Сбросить масштаб">
+        <button className="map-control-button" onClick={() => {
+          setMapState((current) => ({
+            ...current,
+            viewBox: REGION_VIEWS[activeRegion] ?? { x: 0, y: 0, width: 1000, height: 700 },
+          }));
+        }} type="button" title="Сбросить масштаб">
           <span aria-hidden="true">⌖</span><span className="control-label">Сбросить</span>
         </button>
         <button className="map-control-button" onClick={onToggleMarkers} type="button" title={showMarkers ? "Скрыть отметки" : "Показать отметки"}>
@@ -143,6 +260,7 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
       <svg
         ref={svgRef}
         className={`world-map ${isDragging ? "is-dragging" : ""}`}
+        data-detail={detailLevel}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
         preserveAspectRatio="none"
         role="img"
@@ -214,9 +332,37 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
         <g className="roads">
           {ROADS.map((path) => <path key={path} d={path} />)}
         </g>
+        <g className="local-roads">
+          {LOCAL_ROADS.map((path) => <path key={path} d={path} />)}
+        </g>
+        <g className={`zoom-detail detail-${detailLevel}`}>
+          <g className="tracks">
+            {TRACKS.map((path) => <path key={path} d={path} />)}
+          </g>
+          <g className="detail-labels">
+            <text x="298" y="126">МЕЛЬНИЧНЫЙ ТРАКТ</text>
+            <text x="516" y="343">СТАРАЯ ПОЧТОВАЯ ДОРОГА</text>
+            <text x="650" y="276">ПОНТАРСКИЙ ТРАКТ</text>
+            <text x="830" y="461">ВИНОГРАДНАЯ ТРОПА</text>
+            <text x="150" y="321">ПРИБРЕЖНАЯ ДОРОГА</text>
+          </g>
+          <g className="landmarks">
+            <circle cx="453" cy="268" r="13" /><circle cx="453" cy="268" r="7" />
+            <circle cx="625" cy="354" r="13" /><circle cx="625" cy="354" r="7" />
+            <circle cx="790" cy="286" r="13" /><circle cx="790" cy="286" r="7" />
+            <circle cx="448" cy="424" r="13" /><circle cx="448" cy="424" r="7" />
+            <circle cx="870" cy="535" r="13" /><circle cx="870" cy="535" r="7" />
+          </g>
+        </g>
         <g className="region-borders">
           <path d="M465 270q87 26 151 3t122-49M445 300q61 71 83 145t-8 117M631 312q56 47 118 63t91 73" />
         </g>
+        {REGION_SHAPES[activeRegion] && (
+          <g className="selected-region">
+            <path d={REGION_SHAPES[activeRegion]} />
+            <path className="region-outline" d={REGION_SHAPES[activeRegion]} />
+          </g>
+        )}
         <g className="mountains">
           {MOUNTAINS.map(([x, y, scale]) => (
             <use href="#peak" key={`${x}-${y}`} x={x - 18 * scale} y={y - 18 * scale} width={36 * scale} height={36 * scale} />
@@ -232,7 +378,7 @@ function Map({ locations, selectedLocationId, hoveredLocationId, showMarkers, on
           ))}
         </g>
         <g className="region-names">
-          {REGIONS.map((region) => (
+          {REGION_MAP_LABELS.map((region) => (
             <text key={region.label} x={region.x} y={region.y} transform={`rotate(${region.angle} ${region.x} ${region.y})`}>{region.label}</text>
           ))}
         </g>

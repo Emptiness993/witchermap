@@ -167,6 +167,7 @@ function App() {
 
         <section className="map-panel" aria-label="Интерактивная карта">
           <Map
+            activeRegion={activeRegion}
             locations={visibleLocations}
             selectedLocationId={selectedLocation?.id}
             hoveredLocationId={hoveredLocationId}

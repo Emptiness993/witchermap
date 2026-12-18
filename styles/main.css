@@ -614,6 +614,88 @@ button {
   opacity: .68;
 }
 
+.selected-region path:first-child {
+  fill: #d3b970;
+  fill-opacity: .2;
+  stroke: none;
+}
+
+.selected-region .region-outline {
+  fill: none;
+  stroke: #eed394;
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  opacity: .9;
+}
+
+.local-roads path {
+  fill: none;
+  stroke: #90784e;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+  stroke-linecap: round;
+  opacity: .72;
+}
+
+.zoom-detail .tracks path {
+  fill: none;
+  stroke: #786b4f;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+  opacity: .72;
+}
+
+.zoom-detail .tracks {
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.zoom-detail .detail-labels,
+.zoom-detail .landmarks {
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.zoom-detail .detail-labels text {
+  fill: #75694c;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+
+.zoom-detail .landmarks circle:first-child {
+  fill: #d8c99e;
+  stroke: #74674b;
+  stroke-width: 1.2;
+}
+
+.zoom-detail .landmarks circle:nth-child(2) {
+  fill: #74674b;
+}
+
+.world-map[data-detail="1"] .zoom-detail .tracks {
+  opacity: .45;
+}
+
+.world-map[data-detail="2"] .zoom-detail .tracks,
+.world-map[data-detail="3"] .zoom-detail .tracks {
+  opacity: 1;
+}
+
+.world-map[data-detail="2"] .zoom-detail .detail-labels,
+.world-map[data-detail="2"] .zoom-detail .landmarks,
+.world-map[data-detail="3"] .zoom-detail .detail-labels,
+.world-map[data-detail="3"] .zoom-detail .landmarks {
+  opacity: 1;
+}
+
+.world-map[data-detail="3"] .local-roads path,
+.world-map[data-detail="3"] .zoom-detail .tracks path {
+  stroke-width: 1.4;
+  opacity: .9;
+}
+
 .mountains use {
   fill: #6a6554;
   stroke: #494638;
@@ -728,6 +810,15 @@ button {
   font-weight: 700;
   opacity: 0;
   pointer-events: none;
+}
+
+.pin-disc {
+  transition: r .18s ease, stroke-width .18s ease;
+}
+
+.map-marker:hover .pin-disc,
+.map-marker.is-active .pin-disc {
+  stroke-width: 2.4;
 }
 
 .map-marker:hover .pin-label,
