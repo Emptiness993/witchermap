@@ -352,7 +352,7 @@ const GWENT_RANDOM_REWARD_AREAS = [
   { region: "Белый Сад", x: 368, y: 170 },
   { region: "Велен", x: 502, y: 391 },
   { region: "Новиград", x: 730, y: 254 },
-  { region: "Скеллиге", x: 190, y: 330 },
+  { region: "Скеллиге", x: 145, y: 350 },
   { region: "Каэр Морхен", x: 780, y: 118 },
   { region: "Туссент", x: 870, y: 560 },
 ];

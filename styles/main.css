@@ -590,18 +590,101 @@ button {
 }
 
 .gwent-preview {
-  display: flex;
-  gap: 12px;
-  margin: 7px 0 0 31px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 9px 0 0 31px;
 }
 
-.gwent-preview span {
-  overflow: hidden;
-  max-width: 50%;
+.gwent-api-card {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  padding: 2px;
+  border: 1px solid transparent;
+  background: transparent;
   color: #a7a394;
-  font-size: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.gwent-api-card:hover,
+.gwent-api-card.is-selected {
+  border-color: #8d7952;
+  background: #22231d;
+}
+
+.gwent-api-card img,
+.api-art-placeholder {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border: 1px solid #494536;
+  background: #22231d;
+  object-fit: cover;
+}
+
+.api-art-placeholder {
+  display: grid;
+  place-items: center;
+  color: #d2b579;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.gwent-api-card .api-card-name,
+.gwent-api-card .api-card-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 7px;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.gwent-api-card .api-card-meta {
+  color: #858476;
+  font-size: 6px;
+}
+
+.api-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 5px 0 0 31px;
+  color: #aaa695;
+  font-size: 7px;
+}
+
+.api-pagination button {
+  width: 20px;
+  height: 18px;
+  border: 1px solid #484638;
+  background: #22231d;
+  color: #d1bd8f;
+  cursor: pointer;
+}
+
+.api-pagination button:disabled {
+  color: #5e5d53;
+  cursor: default;
+}
+
+.api-card-ability {
+  max-height: 48px;
+  overflow: auto;
+  margin: 6px 0 0 31px;
+  color: #d0cbbb;
+  font-size: 7px;
+  line-height: 1.4;
+}
+
+.api-caption {
+  margin: 7px 0 0 31px;
+  color: #9b998b;
+  font-size: 7px;
+  line-height: 1.45;
 }
 
 .api-notice {
@@ -1270,7 +1353,21 @@ a:focus-visible {
   }
 
   .gwent-preview {
-    display: none;
+    grid-template-columns: repeat(3, minmax(0, 54px));
+    gap: 8px;
+    margin-top: 7px;
+  }
+
+  .gwent-api-card img {
+    aspect-ratio: 2 / 3;
+  }
+
+  .api-card-ability {
+    max-height: 40px;
+  }
+
+  .api-caption {
+    margin-top: 5px;
   }
 
   .api-notice {

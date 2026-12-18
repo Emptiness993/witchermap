@@ -1,9 +1,9 @@
-const API_URL = "https://api.gwent.one/?key=data";
+const API_URL = "https://api.gwent.one/?key=data&language=ru";
 
 const FALLBACK_CARDS = [
-  { id: "geralt", name: "Geralt of Rivia", faction: "Neutral", rarity: "Legendary", info: "A monster slayer for hire." },
-  { id: "yennefer", name: "Yennefer of Vengerberg", faction: "Neutral", rarity: "Legendary", info: "The sorceress of Vengerberg." },
-  { id: "ciri", name: "Ciri", faction: "Neutral", rarity: "Legendary", info: "The Lion Cub of Cintra." },
+  { id: "geralt", name: "Геральт из Ривии", faction: "Нейтральная", rarity: "Легендарная", info: "Ведьмак, охотник на чудовищ." },
+  { id: "yennefer", name: "Йеннифэр из Венгерберга", faction: "Нейтральная", rarity: "Легендарная", info: "Чародейка из Венгерберга." },
+  { id: "ciri", name: "Цири", faction: "Нейтральная", rarity: "Легендарная", info: "Львенок из Цинтры." },
 ];
 
 function asText(value) {
@@ -13,7 +13,9 @@ function asText(value) {
 
 function normalizeCard(card, index) {
   const attributes = card.attributes ?? {};
-  const cardId = typeof card.id === "object" ? card.id.card : card.id;
+  const identifiers = typeof card.id === "object" && card.id !== null ? card.id : {};
+  const cardId = identifiers.card ?? card.id ?? card.cardId;
+  const artId = identifiers.art;
   const name = asText(card.name ?? card.title ?? card.englishName);
   if (!name) return null;
 
@@ -23,7 +25,9 @@ function normalizeCard(card, index) {
     faction: asText(card.faction ?? card.factionName ?? attributes.faction) || "Фракция не указана",
     rarity: asText(card.rarity ?? card.rarityName ?? attributes.rarity) || "Редкость не указана",
     info: asText(card.info ?? card.text ?? card.ability) || "Описание карты отсутствует.",
-    image: asText(card.image ?? card.imageUrl ?? card.art),
+    image: asText(card.image ?? card.imageUrl) || (artId
+      ? `https://gwent.one/image/gwent/assets/card/art/medium/${artId}.jpg`
+      : ""),
   };
 }
 
@@ -45,7 +49,11 @@ async function fetchGwentCards() {
     throw new Error("Gwent API вернул неожиданный формат данных");
   }
 
-  return cards.map(normalizeCard).filter(Boolean).slice(0, 3);
+  const normalizedCards = cards.map(normalizeCard).filter(Boolean);
+  return {
+    cards: normalizedCards,
+    total: normalizedCards.length,
+  };
 }
 
 export { FALLBACK_CARDS, fetchGwentCards };

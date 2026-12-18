@@ -5,6 +5,19 @@ import { GWENT_SOURCES, GWENT_SOURCE_TYPES } from "../data/gwentRoutes";
 import { LocationList } from "./launchList";
 import { Map } from "./map";
 
+function formatSourceCount(count) {
+  const mod100 = count % 100;
+  const mod10 = count % 10;
+  const noun = mod100 >= 11 && mod100 <= 14
+    ? "источников"
+    : mod10 === 1
+      ? "источник"
+      : mod10 >= 2 && mod10 <= 4
+        ? "источника"
+        : "источников";
+  return `${count} ${noun}`;
+}
+
 function App() {
   const [mode, setMode] = useState("explore");
   const [activeType, setActiveType] = useState("all");
@@ -14,11 +27,15 @@ function App() {
   const [hoveredLocationId, setHoveredLocationId] = useState(null);
   const [showMarkers, setShowMarkers] = useState(true);
   const [collectedCards, setCollectedCards] = useState([]);
+  const [apiCardsOffset, setApiCardsOffset] = useState(0);
+  const [selectedApiCardId, setSelectedApiCardId] = useState(null);
   const [cards, setCards] = useState(FALLBACK_CARDS);
+  const [cardsTotal, setCardsTotal] = useState(0);
   const [cardsState, setCardsState] = useState("loading");
   const searchInputRef = useRef(null);
   const isGwentMode = mode === "gwent";
   const categories = isGwentMode ? GWENT_SOURCE_TYPES : LOCATION_TYPES;
+  const selectedApiCard = cards.find((card) => card.id === selectedApiCardId);
 
   useEffect(() => {
     let active = true;
@@ -26,8 +43,10 @@ function App() {
     fetchGwentCards()
       .then((data) => {
         if (!active) return;
-        if (data.length === 0) throw new Error("Gwent API не вернул карты");
-        setCards(data);
+        if (data.cards.length === 0) throw new Error("Gwent API не вернул карты");
+        setCards(data.cards);
+        setCardsTotal(data.total);
+        setApiCardsOffset(0);
         setCardsState("ready");
       })
       .catch((error) => {
@@ -88,6 +107,14 @@ function App() {
       : [...current, cardName]);
   }
 
+  function changeApiCardPage(direction) {
+    setApiCardsOffset((current) => Math.max(
+      0,
+      Math.min(cardsTotal - 3, current + direction * 3),
+    ));
+    setSelectedApiCardId(null);
+  }
+
   return (
     <div className="atlas">
       <header className="topbar">
@@ -114,7 +141,9 @@ function App() {
             </button>
           ))}
         </nav>
-        <div className="map-total"><span />{regionLocations.length} ОТМЕТОК</div>
+        <div className="map-total">
+          <span />{isGwentMode ? formatSourceCount(regionLocations.length).toLocaleUpperCase("ru") : `${regionLocations.length} ОТМЕТОК`}
+        </div>
       </header>
 
       <main className="atlas-layout">
@@ -145,7 +174,7 @@ function App() {
           </label>
 
           <div className="sidebar-section-heading">
-            <h2>{isGwentMode ? "Где искать" : "Отметки на карте"}</h2>
+            <h2>{isGwentMode ? "Источники получения" : "Отметки на карте"}</h2>
             <span>{visibleLocations.length}</span>
           </div>
           <nav className="category-list" aria-label="Фильтр по типу">
@@ -165,8 +194,8 @@ function App() {
           </nav>
 
           <div className="sidebar-section-heading places-heading">
-            <h2>{isGwentMode ? "Источники карт" : "Места"}</h2>
-            <span>{visibleLocations.length} найдено</span>
+            <h2>{isGwentMode ? "Точки на карте" : "Места"}</h2>
+            <span>{isGwentMode ? formatSourceCount(visibleLocations.length) : `${visibleLocations.length} найдено`}</span>
           </div>
           <LocationList
             locations={visibleLocations}
@@ -182,22 +211,47 @@ function App() {
                 <div><h2>Моя коллекция</h2><p>{collectedCards.length} ОТМЕЧЕНО</p></div>
                 <span className="gwent-state">♠</span>
               </div>
-              <p className="gwent-footnote">Победа над обычным соперником чаще всего даёт случайную карту из ещё не собранных. Сюжетные награды отмечены отдельно.</p>
+              <p className="gwent-footnote">33 точки — это источники, а не число карт: 27 именных мест и 6 областей случайных наград. В случайном пуле 47 карт; полный список из 163 карт мини-игры ещё не добавлен.</p>
             </section>
           ) : (
-          <section className="gwent-strip" aria-label="Карты Гвинта из внешнего API">
-            <div className="gwent-heading">
-              <span className="gwent-mark">G</span>
-              <div><h2>Карты Гвинта</h2><p>{cardsState === "ready" ? "ДАННЫЕ API" : "КОЛЛЕКЦИЯ"}</p></div>
-              <span className="gwent-state">{cardsState === "ready" ? "●" : "—"}</span>
-            </div>
-            <div className="gwent-preview">
-              {cards.slice(0, 2).map((card) => (
-                <span key={card.id} title={`${card.name} · ${card.faction}`}>{card.name}</span>
-              ))}
-            </div>
-            {cardsState === "fallback" && <p className="api-notice" role="status">API недоступно, показаны примеры.</p>}
-          </section>
+            <section className="gwent-strip" aria-label="Карты из внешнего GWENT API">
+              <div className="gwent-heading">
+                <span className="gwent-mark">G</span>
+                <div>
+                  <h2>Карты из GWENT API</h2>
+                  <p>{cardsState === "ready" ? `${cardsTotal.toLocaleString("ru-RU")} КАРТ В БАЗЕ` : "ЗАГРУЗКА КАТАЛОГА"}</p>
+                </div>
+                <span className="gwent-state">{cardsState === "ready" ? "●" : "—"}</span>
+              </div>
+              <div className="gwent-preview">
+                {cards.slice(apiCardsOffset, apiCardsOffset + 3).map((card) => (
+                  <button
+                    aria-pressed={selectedApiCardId === card.id}
+                    className={`gwent-api-card ${selectedApiCardId === card.id ? "is-selected" : ""}`}
+                    key={card.id}
+                    onClick={() => setSelectedApiCardId((current) => current === card.id ? null : card.id)}
+                    title={`${card.name} · ${card.faction} · ${card.rarity}`}
+                    type="button"
+                  >
+                    {card.image
+                      ? <img alt={card.name} loading="lazy" src={card.image} />
+                      : <span className="api-art-placeholder">G</span>}
+                    <span className="api-card-name">{card.name}</span>
+                    <small className="api-card-meta">{card.faction} · {card.rarity}</small>
+                  </button>
+                ))}
+              </div>
+              {cardsState === "ready" && (
+                <div className="api-pagination">
+                  <button aria-label="Предыдущие карты" disabled={apiCardsOffset === 0} onClick={() => changeApiCardPage(-1)} type="button">‹</button>
+                  <span>{apiCardsOffset + 1}–{Math.min(apiCardsOffset + 3, cardsTotal)} / {cardsTotal}</span>
+                  <button aria-label="Следующие карты" disabled={apiCardsOffset + 3 >= cardsTotal} onClick={() => changeApiCardPage(1)} type="button">›</button>
+                </div>
+              )}
+              {selectedApiCard && <p className="api-card-ability">{selectedApiCard.info}</p>}
+              <p className="api-caption">API загружает изображения, фракции, редкость и способности карт самостоятельной GWENT. Это не карты мини-игры из «Ведьмака 3».</p>
+              {cardsState === "fallback" && <p className="api-notice" role="status">API недоступно, показаны примеры.</p>}
+            </section>
           )}
         </aside>
 
