@@ -13,8 +13,74 @@
   --gold: #c4a064;
 }
 
+.gwent-footnote {
+  margin: 7px 0 0 31px;
+  color: #9b998b;
+  font-size: 8px;
+  line-height: 1.5;
+}
+
 * {
   box-sizing: border-box;
+}
+
+.acquisition-note,
+.reward-list {
+  margin-top: 11px;
+  padding-top: 9px;
+  border-top: 1px solid #37382e;
+}
+
+.acquisition-note h3,
+.reward-list h3 {
+  margin: 0 0 6px;
+  color: #c5a268;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .45px;
+  text-transform: uppercase;
+}
+
+.acquisition-note p {
+  margin: 0;
+  color: #c0bdaf;
+  font-size: 9px;
+  line-height: 1.55;
+}
+
+.reward-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 7px;
+  border: 1px solid #4d4938;
+  background: #25251e;
+  color: #ddd8c9;
+  cursor: pointer;
+  font-size: 8px;
+  text-align: left;
+}
+
+.reward-chip > span {
+  color: #c5a268;
+  font-size: 10px;
+}
+
+.reward-chip:hover,
+.reward-chip.is-collected {
+  border-color: #82916a;
+  background: #293025;
+}
+
+.reward-chip.is-collected,
+.reward-chip.is-collected > span {
+  color: #a9bd8c;
 }
 
 body {
@@ -192,7 +258,7 @@ button {
   flex: 0 0 36px;
   align-items: center;
   gap: 8px;
-  margin: 13px 0 16px;
+  margin: 11px 0 16px;
   padding: 0 9px;
   border: 1px solid #3a3b33;
   background: #10110e;
@@ -200,6 +266,38 @@ button {
 
 .search-box:focus-within {
   border-color: #9b8356;
+}
+
+.view-switch {
+  display: grid;
+  height: 32px;
+  flex: 0 0 32px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 11px;
+  border: 1px solid #3a3b33;
+  background: #10110e;
+}
+
+.view-switch button {
+  border: 0;
+  background: transparent;
+  color: #aaa899;
+  cursor: pointer;
+  font-size: 9px;
+}
+
+.view-switch button + button {
+  border-left: 1px solid #3a3b33;
+}
+
+.view-switch button:hover,
+.view-switch button.is-active {
+  background: #373326;
+  color: #f0dfb8;
+}
+
+.view-switch button.is-active {
+  box-shadow: inset 0 -2px #c5a268;
 }
 
 .search-box > span {
@@ -940,6 +1038,8 @@ button {
   right: 18px;
   bottom: 32px;
   width: min(320px, calc(100% - 32px));
+  max-height: calc(100% - 64px);
+  overflow: auto;
   padding: 15px 16px 12px;
   border: 1px solid #776a4e;
   background: #171813f2;

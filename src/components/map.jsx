@@ -143,7 +143,36 @@ function viewForLocation(location) {
   });
 }
 
-function Map({ activeRegion, locations, selectedLocationId, hoveredLocationId, showMarkers, onSelect, onToggleMarkers }) {
+function spreadMarkerPositions(locations) {
+  const remaining = new Set(locations);
+  const positions = Object.fromEntries(
+    locations.map((location) => [location.id, { x: location.x, y: location.y }]),
+  );
+
+  while (remaining.size > 0) {
+    const seed = remaining.values().next().value;
+    const cluster = [...remaining].filter((location) => Math.hypot(location.x - seed.x, location.y - seed.y) < 27);
+    cluster.forEach((location) => remaining.delete(location));
+    if (cluster.length < 2) continue;
+
+    const center = cluster.reduce(
+      (point, location) => ({ x: point.x + location.x / cluster.length, y: point.y + location.y / cluster.length }),
+      { x: 0, y: 0 },
+    );
+    const radius = Math.min(20, 10 + cluster.length * 2);
+    cluster.forEach((location, index) => {
+      const angle = (2 * Math.PI * index) / cluster.length - Math.PI / 2;
+      positions[location.id] = {
+        x: center.x + Math.cos(angle) * radius,
+        y: center.y + Math.sin(angle) * radius,
+      };
+    });
+  }
+
+  return positions;
+}
+
+function Map({ activeRegion, locations, selectedLocationId, hoveredLocationId, showMarkers, spreadMarkers, onSelect, onToggleMarkers }) {
   const svgRef = useRef(null);
   const dragRef = useRef(null);
   const [mapState, setMapState] = useState(() => ({
@@ -154,6 +183,7 @@ function Map({ activeRegion, locations, selectedLocationId, hoveredLocationId, s
   const [isDragging, setIsDragging] = useState(false);
   const { viewBox } = mapState;
   const detailLevel = viewBox.width > 800 ? 0 : viewBox.width > 400 ? 1 : viewBox.width > 250 ? 2 : 3;
+  const markerPositions = spreadMarkers ? spreadMarkerPositions(locations) : null;
 
   if (mapState.region !== activeRegion || mapState.focusId !== selectedLocationId) {
     const regionChanged = mapState.region !== activeRegion;
@@ -394,11 +424,12 @@ function Map({ activeRegion, locations, selectedLocationId, hoveredLocationId, s
           <g className="location-markers">
             {locations.map((location) => {
               const active = location.id === selectedLocationId || location.id === hoveredLocationId;
+              const position = markerPositions?.[location.id] ?? location;
               return (
                 <g
                   key={location.id}
                   className={`map-marker category-${location.type} ${active ? "is-active" : ""}`}
-                  transform={`translate(${location.x} ${location.y})`}
+                  transform={`translate(${position.x} ${position.y})`}
                   role="button"
                   tabIndex="0"
                   aria-label={`${location.name}, ${location.region}`}
